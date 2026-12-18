@@ -872,7 +872,7 @@ input[type="range"]{width:100%;height:38px;accent-color:var(--accent)}
           </div>
         </details>
         <p class="entry-note">マイクは「押して話す」ボタンを押している間だけ起動するよ。押していないときはマイク表示も出ない。</p>
-        <p class="entry-note" id="signalState">接続先100個につないでるよ…（12/18 通話・画面共有修正＋Buddycom機能版）</p>
+        <p class="entry-note" id="signalState">接続先100個につないでるよ…（12/18 個別通話・再修正版）</p>
       </main>
 
       <!-- main app -->
@@ -1751,7 +1751,7 @@ input[type="range"]{width:100%;height:38px;accent-color:var(--accent)}
           var kind = sender.track ? sender.track.kind
             : (sender.getParameters && sender.getParameters().codecs && sender.getParameters().codecs[0]
               ? String(sender.getParameters().codecs[0].mimeType || "").split("/")[0] : "");
-          if (kind && kind !== "audio") return;
+          if (kind !== "audio") return; // 種類不明の席（映像の席）に音声を入れない
           if (sender.track === track) return;
           if (sender.replaceTrack) {
             try { jobs.push(sender.replaceTrack(track).catch(function () {})); } catch (e) {}
@@ -3296,8 +3296,8 @@ input[type="range"]{width:100%;height:38px;accent-color:var(--accent)}
         var c = signalCounts();
         if (el) {
           el.textContent = c.ok > 0
-            ? "接続先 " + c.ok + "/" + c.total + " つながってるよ（12/18 通話・画面共有修正＋Buddycom機能版）"
-            : "接続先100個につないでるよ…（12/18 通話・画面共有修正＋Buddycom機能版）";
+            ? "接続先 " + c.ok + "/" + c.total + " つながってるよ（12/18 個別通話・再修正版）"
+            : "接続先100個につないでるよ…（12/18 個別通話・再修正版）";
           el.classList.toggle("signal-ok", c.ok > 0);
         }
         /* 接続チェックを開いている間は、つながっていく様子が見えるよう
@@ -3878,6 +3878,48 @@ input[type="range"]{width:100%;height:38px;accent-color:var(--accent)}
           self._sendAnswer(call);
         }).catch(function () { call._teardown(true); });
       };
+
+      /* 相手が旧版だと、answerに映像の席が1つ多く入ってくることがある。
+         そのまま受け取るとブラウザがanswer全体を拒否して、声が一切
+         つながらない。offerに無い余分なm=行は落として受け取る。 */
+      function trimAnswerSdp(offerSdp, answerSdp) {
+        try {
+          if (!offerSdp || !answerSdp) return answerSdp;
+          var offerKinds = [];
+          String(offerSdp).split(/\r\n|\n/).forEach(function (l) {
+            var m = l.match(/^m=(\w+)/); if (m) offerKinds.push(m[1]);
+          });
+          var lines = String(answerSdp).split(/\r\n|\n/);
+          var sections = [], cur = null, head = [];
+          lines.forEach(function (l) {
+            if (/^m=/.test(l)) { cur = [l]; sections.push(cur); }
+            else if (cur) cur.push(l);
+            else head.push(l);
+          });
+          if (sections.length <= offerKinds.length) return answerSdp;
+          var kept = [], used = {};
+          sections.forEach(function (sec) {
+            var kind = (sec[0].match(/^m=(\w+)/) || [])[1];
+            var idx = kept.length;
+            if (idx < offerKinds.length && offerKinds[idx] === kind) kept.push(sec);
+          });
+          if (kept.length !== offerKinds.length) return answerSdp;
+          var mids = [];
+          kept.forEach(function (sec) {
+            sec.forEach(function (l) {
+              var m = l.match(/^a=mid:(\S+)/); if (m) mids.push(m[1]);
+            });
+          });
+          head = head.map(function (l) {
+            if (/^a=group:BUNDLE/.test(l) && mids.length) return "a=group:BUNDLE " + mids.join(" ");
+            return l;
+          });
+          var out = head.slice();
+          kept.forEach(function (sec) { out = out.concat(sec); });
+          while (out.length && out[out.length - 1] === "") out.pop();
+          return out.join("\r\n") + "\r\n";
+        } catch (e) { return answerSdp; }
+      }
       Peer.prototype._onSignal = function (msg) {
         if (this._destroyed || msg.instance === this._instance) return;
         // リレーが古い合図を再生してくることがある。古いoffer/probeは無視
@@ -3977,7 +4019,8 @@ input[type="range"]{width:100%;height:38px;accent-color:var(--accent)}
         if (msg.kind === "answer") {
           var apc = target._pc || target.peerConnection;
           if (apc && apc.signalingState === "have-local-offer") {
-            apc.setRemoteDescription({ type: "answer", sdp: msg.sdp }).then(function () {
+            var ansSdp = trimAnswerSdp(apc.localDescription && apc.localDescription.sdp, msg.sdp);
+            apc.setRemoteDescription({ type: "answer", sdp: ansSdp }).then(function () {
               self._flushIce(target);
             }).catch(function () {});
           }
@@ -8782,7 +8825,7 @@ setStatus("会話履歴と友達データを全部消したよ");
         clearInterval(directCall.acceptTimer);
         directCall.acceptTimer = setInterval(function () {
           tries++;
-          if (!directCall.active || directCall.call || tries > 8) {
+          if (!directCall.active || directCall.call || tries > 20) {
             clearInterval(directCall.acceptTimer);
             return;
           }
@@ -8811,6 +8854,10 @@ setStatus("会話履歴と友達データを全部消したよ");
         if (!partner || !directCall.outgoing || callMsgStale(msg)) return;
         if (directCall.call || directCall.placing) return;
         directCall.placing = true;
+        setTimeout(function () {
+          // マイク許可待ちで固まっても、次の「出たよ」で再試行できるように
+          if (directCall.active && directCall.placing && !directCall.call) directCall.placing = false;
+        }, 12000);
         clearInterval(directCall.ringTimer);
         clearTimeout(directCall.timeout);
         showCallOverlay("接続中…", partner.name);
@@ -8830,6 +8877,9 @@ setStatus("会話履歴と友達データを全部消したよ");
       function placeDirectMediaCall(icePath) {
         var partner = directCall.partner;
         if (!partner || !directCall.active) return;
+        var pg = partnerGroupOf(partner);
+        if (pg && pg.peer && !pg.peer._destroyed) partner.peer = pg.peer;
+        if (!partner.peer || partner.peer._destroyed) { retryDirectMedia(); return; }
         var stream = ensureDirectStream();
         setDirectSendEnabled(!directCall.muted);
         var opts = {
@@ -8857,6 +8907,7 @@ setStatus("会話履歴と友達データを全部消したよ");
               return;
             }
             $("callState").textContent = "声がまだつながってないよ。相手がかけ直すのを待ってね";
+            if (directCall.partner) directCall.partner.send(callSignal("call-accept"));
             armDirectMediaWait(30000);
           }
         }, ms);
@@ -9560,8 +9611,9 @@ setStatus("会話履歴と友達データを全部消したよ");
       $("installEntryBtn").addEventListener("click", doInstall);
       if ("serviceWorker" in navigator) {
         // 置き場所によっては登録できないことがあるので、失敗しても普通に使えるようにする
-        navigator.serviceWorker.register("sw.js").then(function (reg) {
+        navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).then(function (reg) {
           swRegistration = reg;
+          if (reg.update) reg.update().catch(function () {});
         }).catch(function () {});
       }
 
