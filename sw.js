@@ -2,7 +2,7 @@
 // 2回目以降の起動を速くするため、ページをキャッシュして先に表示し、
 // 裏で最新版を取り直す（stale-while-revalidate）。
 // 新しい版は次に開いたときに反映される。
-var CACHE = "toransiba-v2";
+var CACHE = "toransiba-v3";
 self.addEventListener("install", function (event) {
   self.skipWaiting();
   event.waitUntil(

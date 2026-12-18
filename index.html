@@ -866,7 +866,7 @@ input[type="range"]{width:100%;height:38px;accent-color:var(--accent)}
           </div>
         </details>
         <p class="entry-note">マイクは「押して話す」ボタンを押している間だけ起動するよ。押していないときはマイク表示も出ない。</p>
-        <p class="entry-note" id="signalState">接続先100個につないでるよ…（12/18 デザイン刷新・重なり修正・入室高速化版）</p>
+        <p class="entry-note" id="signalState">接続先100個につないでるよ…（12/18 通話・画面共有修正＋Buddycom機能版）</p>
       </main>
 
       <!-- main app -->
@@ -948,6 +948,7 @@ input[type="range"]{width:100%;height:38px;accent-color:var(--accent)}
                   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 19V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2zM8.5 11l2.5 3 3.5-4.5L19 16H5z"/></svg>
                 </button>
                 <input id="photoInput" type="file" accept="image/*" class="hidden" aria-hidden="true" tabindex="-1" />
+                <input id="screenFileInput" type="file" accept="image/*,video/*" class="hidden" aria-hidden="true" tabindex="-1" />
                 <textarea class="chat-input" id="chatInput" rows="1" placeholder="メッセージを入力" aria-label="メッセージ" enterkeyhint="send"></textarea>
                 <button class="send-btn" id="sendBtn" type="button">送信</button>
               </div>
@@ -1025,6 +1026,11 @@ input[type="range"]{width:100%;height:38px;accent-color:var(--accent)}
         <span class="menu-main"><span class="menu-title">同時再生</span><span class="menu-sub">動画URLを共有して、再生・停止をみんなでそろえる</span></span>
         <span class="chev" aria-hidden="true">›</span>
       </button>
+      <button class="menu-row" id="menuBuddyBtn" type="button">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v12H8l-4 4z"/></svg>
+        <span class="menu-main"><span class="menu-title">定型文・文字起こし・翻訳・通話履歴</span><span class="menu-sub">Buddycom風機能。定型文送信、音声テキスト化、翻訳、録音の再生</span></span>
+        <span class="chev" aria-hidden="true">›</span>
+      </button>
       <button class="menu-row" id="menuSettingsBtn" type="button">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.4 13a7.5 7.5 0 0 0 0-2l2-1.6-2-3.4-2.4 1a7.6 7.6 0 0 0-1.7-1L14.9 3h-4l-.4 2.6a7.6 7.6 0 0 0-1.7 1l-2.4-1-2 3.4L6.4 11a7.5 7.5 0 0 0 0 2l-2 1.6 2 3.4 2.4-1a7.6 7.6 0 0 0 1.7 1l.4 2.6h4l.4-2.6a7.6 7.6 0 0 0 1.7-1l2.4 1 2-3.4zM12 15.5A3.5 3.5 0 1 1 12 8.5a3.5 3.5 0 0 1 0 7z"/></svg>
         <span class="menu-main"><span class="menu-title">設定</span><span class="menu-sub">音量・マイク感度・名前の色・通知</span></span>
@@ -1035,6 +1041,46 @@ input[type="range"]{width:100%;height:38px;accent-color:var(--accent)}
         <span class="menu-main"><span class="menu-title" id="leaveBtnTitle">このグループを退出</span><span class="menu-sub">もう一方のグループはそのまま</span></span>
         <span class="chev" aria-hidden="true">›</span>
       </button>
+      <button class="sheet-close" data-close type="button">閉じる</button>
+    </section>
+
+    <!-- Buddycom風機能 sheet -->
+    <section class="sheet" id="buddySheet" aria-label="定型文・文字起こし・翻訳・通話履歴">
+      <div class="grab"></div>
+      <h2>定型文・文字起こし・翻訳・通話履歴</h2>
+      <p class="hint">同時発話とマルチグループ受信（チーム＋全体を両方聞く）、強制起動は最初から使えるよ。</p>
+      <div class="field-label">定型文（タップで今のグループに送信）</div>
+      <div class="dm-stamps" id="cannedList" aria-label="定型文"></div>
+      <div class="watch-row">
+        <input class="text-input" id="cannedInput" type="text" placeholder="自分の定型文を追加" style="flex:1" />
+        <button class="sub-btn" id="cannedAddBtn" type="button" style="flex:none">追加</button>
+      </div>
+      <div class="field-label">音声テキスト化</div>
+      <p class="hint" id="sttState">ボタンを押して話すと、文字にしてチャットに入れるよ。</p>
+      <div class="watch-row">
+        <button class="sub-btn" id="sttBtn" type="button">🎙 話して文字にする</button>
+        <button class="sub-btn" id="sttSendBtn" type="button">文字を送信</button>
+      </div>
+      <textarea class="text-input" id="sttText" rows="2" placeholder="文字起こし結果" style="width:100%"></textarea>
+      <div class="field-label">翻訳</div>
+      <textarea class="text-input" id="trText" rows="2" placeholder="翻訳したい文" style="width:100%"></textarea>
+      <div class="watch-row">
+        <select class="text-input" id="trLang" style="flex:1" aria-label="翻訳先">
+          <option value="en">英語</option><option value="ja">日本語</option>
+          <option value="ko">韓国語</option><option value="zh-CN">中国語</option>
+          <option value="es">スペイン語</option><option value="fr">フランス語</option>
+        </select>
+        <button class="sub-btn" id="trBtn" type="button">翻訳する</button>
+        <button class="sub-btn" id="trSendBtn" type="button">結果を送信</button>
+      </div>
+      <p class="hint" id="trResult">翻訳結果がここに出るよ（外部の翻訳サービスを使うので、秘密の文は入れないでね）。</p>
+      <div class="field-label">通話履歴（この端末に録音）</div>
+      <p class="hint">録音をONにすると、聞こえた声をこの端末だけに残して後で再生できるよ。相手には送らない。</p>
+      <div class="watch-row">
+        <button class="sub-btn" id="recToggleBtn" type="button">録音を開始</button>
+        <button class="sub-btn" id="recClearBtn" type="button">履歴を全部消す</button>
+      </div>
+      <div id="recList"></div>
       <button class="sheet-close" data-close type="button">閉じる</button>
     </section>
 
@@ -3243,8 +3289,8 @@ input[type="range"]{width:100%;height:38px;accent-color:var(--accent)}
         var c = signalCounts();
         if (el) {
           el.textContent = c.ok > 0
-            ? "接続先 " + c.ok + "/" + c.total + " つながってるよ（12/18 デザイン刷新・重なり修正・入室高速化版）"
-            : "接続先100個につないでるよ…（12/18 デザイン刷新・重なり修正・入室高速化版）";
+            ? "接続先 " + c.ok + "/" + c.total + " つながってるよ（12/18 通話・画面共有修正＋Buddycom機能版）"
+            : "接続先100個につないでるよ…（12/18 通話・画面共有修正＋Buddycom機能版）";
           el.classList.toggle("signal-ok", c.ok > 0);
         }
         /* 接続チェックを開いている間は、つながっていく様子が見えるよう
@@ -3803,12 +3849,18 @@ input[type="range"]{width:100%;height:38px;accent-color:var(--accent)}
         if (stream) {
           stream.getTracks().forEach(function (track) { pc.addTrack(track, stream); });
         }
-        if (call.metadata && call.metadata.kind === "direct" &&
-            pc.remoteDescription && /m=video/.test(pc.remoteDescription.sdp || "")) {
-          var hasVideoSender = pc.getSenders && pc.getSenders().some(function (sd) {
-            return sd.track && sd.track.kind === "video";
+        if (call.metadata && call.metadata.kind === "direct") {
+          /* 相手のofferにある映像の席をそのまま使う。新しい席を足すと
+             answerのm=videoがofferより増えて、相手が受け取れず
+             「出るを押してもつながらない」になる（12/18の不具合） */
+          var vts = (pc.getTransceivers ? pc.getTransceivers() : []).filter(function (t) {
+            var k = (t.receiver && t.receiver.track && t.receiver.track.kind) ||
+              (t.sender && t.sender.track && t.sender.track.kind);
+            return k === "video";
           });
-          if (!hasVideoSender) {
+          if (vts.length) {
+            try { vts[0].direction = "sendrecv"; } catch (e) {}
+          } else if (pc.remoteDescription && /m=video/.test(pc.remoteDescription.sdp || "")) {
             try { pc.addTransceiver("video", { direction: "sendrecv" }); } catch (e) {}
           }
         }
@@ -5443,11 +5495,8 @@ input[type="range"]{width:100%;height:38px;accent-color:var(--accent)}
         var g = activeGroup();
         if (!g.connected || state.pressing || directCall.active) return;
         ensureCtx();
-        if (remoteTalking(g)) {
-          beep(240, 0.1, 0, 0.1); beep(240, 0.1, 0.14, 0.1);
-          setStatus("相手が送信中だよ。終わったら押してね");
-          return;
-        }
+        /* 同時発話OK（Buddycom風）: 相手が話していても押せる。
+           声は全員分ミックスされて聞こえる */
         /* 話す前に、声の2経路が全員と張れているか確かめる。
            無い経路はその場で張りにいく（押してから気づくより速い） */
         Object.keys(g.members).forEach(function (id) {
@@ -5938,6 +5987,7 @@ input[type="range"]{width:100%;height:38px;accent-color:var(--accent)}
         live.calls = {};
         if (live.stream) live.stream.getTracks().forEach(function (t) { t.stop(); });
         live.stream = null;
+        if (screenShareCleanup) { try { screenShareCleanup(); } catch (e) {} screenShareCleanup = null; }
         var wasScreen = live.kind === "screen";
         live.kind = "camera";
         removeLiveTile(g.key + ":self");
@@ -5953,12 +6003,17 @@ input[type="range"]{width:100%;height:38px;accent-color:var(--accent)}
       });
       /* 画面共有: ライブ配信の仕組みで画面の映像を送る。
          iPhoneのSafariなど、スマホのブラウザでは使えないことが多い */
+      var screenFallbackNext = false, screenShareCleanup = null;
       function startScreenShare() {
         var g = activeGroup();
         if (!g.connected) { setStatus("先にグループに入ってね"); return; }
         if (live.groupKey === g.key && live.kind === "screen") { stopLive(false); return; }
-        if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) {
-          setStatus("この端末・ブラウザでは画面共有が使えないよ。スマホだと使えないことが多いから、パソコンで開いて試してね");
+        /* iPhone Safariは画面そのものの共有（getDisplayMedia）に
+           対応していない。代わりに写真・動画を選んで共有する */
+        if (screenFallbackNext || !navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) {
+          screenFallbackNext = false;
+          setStatus("この端末は画面そのものの共有ができないから、写真か動画を選んで共有してね（スクショでもOK）");
+          $("screenFileInput").click();
           return;
         }
         setStatus("共有する画面を選んでね…");
@@ -5976,8 +6031,74 @@ input[type="range"]{width:100%;height:38px;accent-color:var(--accent)}
           setStatus(g.label + "に画面を共有中。声は「押して話す」で送ってね");
           renderLive(); renderPtt();
         }).catch(function () {
-          setStatus("画面共有を始められなかったよ。スマホでは使えないことが多いよ（パソコンなら使える）");
+          screenFallbackNext = true;
+          setStatus("画面共有を始められなかったよ。もう一度押すと写真・動画の共有になるよ");
         });
+      }
+      $("screenFileInput").addEventListener("change", function () {
+        var file = this.files && this.files[0];
+        this.value = "";
+        if (!file) return;
+        var g = activeGroup();
+        if (!g.connected) { setStatus("先にグループに入ってね"); return; }
+        if (file.type.indexOf("image/") === 0) {
+          setStatus("写真を共有してるよ…");
+          compressPhoto(file).then(function (dataUrl) {
+            if (!dataUrl) { setStatus("写真を読み込めなかったよ"); return; }
+            sendGroupChat(g, "画面共有（写真）", dataUrl);
+            setStatus(g.label + "に写真を共有したよ。チャットで大きく見れるよ");
+          });
+          return;
+        }
+        if (file.type.indexOf("video/") === 0) {
+          shareVideoFile(g, file);
+          return;
+        }
+        setStatus("写真か動画を選んでね");
+      });
+      /* 動画ファイルをライブ映像として流す（canvas経由）。
+         使えない端末では1コマを写真として共有する */
+      function shareVideoFile(g, file) {
+        var url = URL.createObjectURL(file);
+        var video = document.createElement("video");
+        video.muted = true; video.playsInline = true; video.loop = true; video.src = url;
+        video.onloadeddata = function () {
+          var canvas = document.createElement("canvas");
+          canvas.width = Math.min(1280, video.videoWidth || 1280);
+          canvas.height = Math.round(canvas.width * (video.videoHeight || 720) / (video.videoWidth || 1280));
+          var ctx2 = canvas.getContext("2d");
+          if (!canvas.captureStream) {
+            ctx2.drawImage(video, 0, 0, canvas.width, canvas.height);
+            sendGroupChat(g, "画面共有（動画の1コマ）", canvas.toDataURL("image/jpeg", 0.8));
+            setStatus("この端末では動画を流せないから、1コマを写真で共有したよ");
+            URL.revokeObjectURL(url);
+            return;
+          }
+          var stream = canvas.captureStream(15);
+          var raf = 0;
+          (function draw() {
+            ctx2.drawImage(video, 0, 0, canvas.width, canvas.height);
+            raf = requestAnimationFrame(draw);
+          })();
+          if (live.groupKey) stopLive(true);
+          screenShareCleanup = function () {
+            cancelAnimationFrame(raf);
+            try { video.pause(); } catch (e) {}
+            URL.revokeObjectURL(url);
+          };
+          live.groupKey = g.key;
+          live.kind = "screen";
+          live.stream = stream;
+          setLiveTile(g.key + ":self", stream, state.name + "の動画", true);
+          Object.keys(g.members).forEach(function (id) { startLiveCallTo(g, id); });
+          video.play().catch(function () {});
+          setStatus(g.label + "に動画を共有中。「共有終了」で止まるよ");
+          renderLive(); renderPtt();
+        };
+        video.onerror = function () {
+          URL.revokeObjectURL(url);
+          setStatus("動画を読み込めなかったよ");
+        };
       }
       $("screenBtn").addEventListener("click", startScreenShare);
       /* カメラ切り替え（前面⇄背面） */
@@ -7309,6 +7430,248 @@ setStatus("会話履歴と友達データを全部消したよ");
         qrGroupKey = "team";
         openSheet($("qrSheet"));
       });
+
+      /* ---------- Buddycom風: 定型文・文字起こし・翻訳・通話履歴 ----------
+         同時発話（相手が話していても押せる）・マルチグループ受信・
+         強制起動は既存の仕組みで対応済み。位置情報/Map通話は入れない */
+      var CANNED_DEFAULT = ["了解！","ありがとう！","集合して！","ちょっと待って","今どこ？","聞こえてるよ","もう一度言って","終わったら教えて","助けて！","OK、始めるよ"];
+      function cannedPhrases() {
+        var custom = storeLoad("canned", []);
+        return CANNED_DEFAULT.concat(Array.isArray(custom) ? custom.slice(0, 20) : []);
+      }
+      function renderCanned() {
+        var wrap = $("cannedList");
+        wrap.innerHTML = "";
+        cannedPhrases().forEach(function (text) {
+          var b = document.createElement("button");
+          b.type = "button"; b.className = "dm-stamp"; b.textContent = text;
+          b.addEventListener("click", function () {
+            var g = activeGroup();
+            if (!g.connected) { setStatus("先にグループに入ってね"); return; }
+            sendGroupChat(g, text, "");
+            setStatus(g.label + "に定型文を送ったよ");
+          });
+          wrap.appendChild(b);
+        });
+      }
+      $("cannedAddBtn").addEventListener("click", function () {
+        var text = $("cannedInput").value.trim().slice(0, 60);
+        if (!text) return;
+        var custom = storeLoad("canned", []);
+        if (!Array.isArray(custom)) custom = [];
+        custom.push(text);
+        storeSave("canned", custom.slice(-20));
+        $("cannedInput").value = "";
+        renderCanned();
+      });
+      /* 音声テキスト化: ブラウザの音声認識。iPhone Safariでは
+         使えないことがあるので、その場合は正直に案内する */
+      var sttRec = null;
+      $("sttBtn").addEventListener("click", function () {
+        if (sttRec) { try { sttRec.stop(); } catch (e) {} return; }
+        var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (!SR) {
+          $("sttState").textContent = "この端末・ブラウザでは音声テキスト化が使えないよ（iPhoneのSafariは対応していないことが多い）。キーボードのマイク入力で代わりに文字にできるよ。";
+          return;
+        }
+        sttRec = new SR();
+        sttRec.lang = "ja-JP";
+        sttRec.interimResults = true;
+        sttRec.continuous = true;
+        var finalText = $("sttText").value;
+        sttRec.onresult = function (ev) {
+          var interim = "";
+          for (var i = ev.resultIndex; i < ev.results.length; i++) {
+            if (ev.results[i].isFinal) finalText += ev.results[i][0].transcript;
+            else interim += ev.results[i][0].transcript;
+          }
+          $("sttText").value = finalText + interim;
+        };
+        sttRec.onerror = function () {
+          $("sttState").textContent = "音声認識が止まってしまったよ。マイクの許可を確認してね。";
+        };
+        sttRec.onend = function () {
+          sttRec = null;
+          $("sttBtn").textContent = "🎙 話して文字にする";
+          $("sttState").textContent = "終わったよ。直してから送信できるよ。";
+        };
+        try {
+          sttRec.start();
+          $("sttBtn").textContent = "⏹ 文字起こしを止める";
+          $("sttState").textContent = "聞いてるよ…話してね。";
+        } catch (e) {
+          sttRec = null;
+          $("sttState").textContent = "音声認識を始められなかったよ。";
+        }
+      });
+      $("sttSendBtn").addEventListener("click", function () {
+        var text = $("sttText").value.trim();
+        var g = activeGroup();
+        if (!text) return;
+        if (!g.connected) { setStatus("先にグループに入ってね"); return; }
+        sendGroupChat(g, text, "");
+        $("sttText").value = "";
+        setStatus(g.label + "に文字起こしを送ったよ");
+      });
+      /* 翻訳: 無料の翻訳サービスを使う。秘密の文は入れない案内つき */
+      var trLast = "";
+      $("trBtn").addEventListener("click", function () {
+        var text = $("trText").value.trim();
+        if (!text) return;
+        var target = $("trLang").value;
+        var source = /[぀-ヿ一-鿿]/.test(text) ? "ja" : "en";
+        if (source === target) { trLast = text; $("trResult").textContent = text; return; }
+        $("trResult").textContent = "翻訳してるよ…";
+        fetch("https://api.mymemory.translated.net/get?q=" + encodeURIComponent(text.slice(0, 500)) +
+          "&langpair=" + source + "|" + target)
+          .then(function (r) { return r.json(); })
+          .then(function (j) {
+            trLast = (j && j.responseData && j.responseData.translatedText) || "";
+            $("trResult").textContent = trLast || "翻訳できなかったよ。もう一度試してね。";
+          })
+          .catch(function () { $("trResult").textContent = "翻訳サービスにつながらなかったよ。"; });
+      });
+      $("trSendBtn").addEventListener("click", function () {
+        var g = activeGroup();
+        if (!trLast) return;
+        if (!g.connected) { setStatus("先にグループに入ってね"); return; }
+        sendGroupChat(g, trLast, "");
+        setStatus(g.label + "に翻訳を送ったよ");
+      });
+      /* 通話履歴: 聞こえた声をこの端末だけに録音して再生する */
+      var recState = { recorder: null, chunks: [], dest: null, timer: null, startedAt: 0, hooked: [] };
+      function recEntries() {
+        var list = storeLoad("callHistory", []);
+        return Array.isArray(list) ? list : [];
+      }
+      function renderRecList() {
+        var wrap = $("recList");
+        wrap.innerHTML = "";
+        var list = recEntries();
+        if (!list.length) {
+          wrap.innerHTML = '<p class="hint">まだ録音はないよ。</p>';
+          return;
+        }
+        list.slice().reverse().forEach(function (entry) {
+          var row = document.createElement("div");
+          row.style.cssText = "margin-top:10px";
+          var label = document.createElement("div");
+          label.className = "hint";
+          label.textContent = new Date(entry.ts).toLocaleString("ja-JP") + " ・ " + entry.label;
+          var audio = document.createElement("audio");
+          audio.controls = true;
+          audio.src = entry.data;
+          audio.style.width = "100%";
+          row.appendChild(label);
+          row.appendChild(audio);
+          wrap.appendChild(row);
+        });
+      }
+      function hookRecStreams() {
+        if (!recState.dest || !actx) return;
+        var streams = [];
+        GROUP_KEYS.forEach(function (key) {
+          Object.keys(groups[key].members).forEach(function (id) {
+            var m = groups[key].members[id];
+            [m.audio, m.audioRelay].forEach(function (el) {
+              if (el && el.srcObject && !el.muted) streams.push(el.srcObject);
+            });
+          });
+        });
+        if (typeof directCall === "object" && directCall.audio && directCall.audio.srcObject) {
+          streams.push(directCall.audio.srcObject);
+        }
+        streams.forEach(function (stream) {
+          if (recState.hooked.indexOf(stream) >= 0) return;
+          try {
+            var src = actx.createMediaStreamSource(stream);
+            src.connect(recState.dest);
+            recState.hooked.push(stream);
+          } catch (e) {}
+        });
+      }
+      function stopRecording() {
+        if (recState.timer) { clearInterval(recState.timer); recState.timer = null; }
+        if (recState.recorder && recState.recorder.state !== "inactive") {
+          try { recState.recorder.stop(); } catch (e) {}
+        }
+        recState.recorder = null;
+        recState.dest = null;
+        recState.hooked = [];
+        $("recToggleBtn").textContent = "録音を開始";
+      }
+      $("recToggleBtn").addEventListener("click", function () {
+        if (recState.recorder) { stopRecording(); return; }
+        if (!window.MediaRecorder) {
+          setStatus("この端末では録音が使えないよ");
+          return;
+        }
+        ensureCtx();
+        if (!actx) { setStatus("音の準備ができてないよ。画面をタップしてから試してね"); return; }
+        recState.dest = actx.createMediaStreamDestination();
+        recState.hooked = [];
+        if (micGain) { try { micGain.connect(recState.dest); } catch (e) {} }
+        hookRecStreams();
+        recState.timer = setInterval(hookRecStreams, 2000);
+        recState.chunks = [];
+        recState.startedAt = Date.now();
+        var mime = "";
+        ["audio/mp4", "audio/webm;codecs=opus", "audio/webm"].forEach(function (cand) {
+          if (!mime && MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(cand)) mime = cand;
+        });
+        try {
+          recState.recorder = mime
+            ? new MediaRecorder(recState.dest.stream, { mimeType: mime, audioBitsPerSecond: 32000 })
+            : new MediaRecorder(recState.dest.stream);
+        } catch (e) {
+          stopRecording();
+          setStatus("録音を始められなかったよ");
+          return;
+        }
+        recState.recorder.ondataavailable = function (ev) {
+          if (ev.data && ev.data.size) recState.chunks.push(ev.data);
+        };
+        recState.recorder.onstop = function () {
+          var blob = new Blob(recState.chunks, { type: mime || "audio/webm" });
+          recState.chunks = [];
+          if (!blob.size) { renderRecList(); return; }
+          var reader = new FileReader();
+          reader.onload = function () {
+            var data = String(reader.result || "");
+            if (data.length > 2500000) {
+              setStatus("録音が長すぎて保存できなかったよ（短く区切ってね）");
+              return;
+            }
+            var list = recEntries();
+            list.push({
+              ts: recState.startedAt,
+              label: Math.max(1, Math.round((Date.now() - recState.startedAt) / 1000)) + "秒",
+              data: data
+            });
+            while (list.length > 10) list.shift();
+            if (!storeSave("callHistory", list)) {
+              list.shift();
+              storeSave("callHistory", list);
+            }
+            renderRecList();
+            setStatus("通話履歴に保存したよ（この端末だけ）");
+          };
+          reader.readAsDataURL(blob);
+        };
+        recState.recorder.start(1000);
+        $("recToggleBtn").textContent = "⏹ 録音を止めて保存";
+        setStatus("録音中だよ（この端末だけに残る）");
+      });
+      $("recClearBtn").addEventListener("click", function () {
+        storeRemove("callHistory");
+        renderRecList();
+        setStatus("通話履歴を消したよ");
+      });
+      $("menuBuddyBtn").addEventListener("click", function () {
+        renderCanned();
+        renderRecList();
+        openSheet($("buddySheet"));
+      });
       $("menuSettingsBtn").addEventListener("click", function () { openSheet($("settingsSheet")); renderNotifyState(); });
       $("menuBtn").addEventListener("click", function () { renderHeader(); openSheet($("menuSheet")); });
       $("navMenu").addEventListener("click", function () { renderHeader(); openSheet($("menuSheet")); });
@@ -8257,7 +8620,8 @@ setStatus("会話履歴と友達データを全部消したよ");
         startedAt: 0, timer: null, ringTimer: null, timeout: null, muted: false, outgoing: false,
         callId: "", acked: false, streamAt: 0, mediaRetries: 0,
         acceptTimer: null, mediaTimer: null, requestMsg: null, _mediaWaits: 0,
-        videoOn: false, videoStream: null, facing: "user", remoteVideoOn: false
+        videoOn: false, videoStream: null, facing: "user", remoteVideoOn: false,
+        accepted: false, pendingCall: null, placing: false
       };
       /* 遅れて届いた前の通話の返事で、今の通話を終わらせないための判定 */
       function callMsgStale(msg) {
@@ -8297,7 +8661,7 @@ setStatus("会話履歴と友達データを全部消したよ");
         directCall.streamAt = 0;
         directCall.mediaRetries = 0;
         directCall._mediaWaits = 0;
-        directCall.call = null;
+        directCall.call = null; directCall.accepted = true; directCall.pendingCall = null; directCall.placing = false;
         showCallOverlay("呼び出し中…", partner.name);
         beep(880, 0.18, 0, 0.09);
         directCall.ringTimer = setInterval(function () { beep(880, 0.18, 0, 0.09); }, 1800);
@@ -8366,7 +8730,7 @@ setStatus("会話履歴と友達データを全部消したよ");
         directCall.streamAt = 0;
         directCall.mediaRetries = 0;
         directCall._mediaWaits = 0;
-        directCall.call = null;
+        directCall.call = null; directCall.accepted = false; directCall.pendingCall = null; directCall.placing = false;
         $("incomingFrom").textContent = partner.name + " から個別通話";
         var inAv = $("incomingAvatar");
         inAv.style.background = partner.color || "#5d6d7e";
@@ -8389,12 +8753,33 @@ setStatus("会話履歴と友達データを全部消したよ");
       }
       function acceptDirectCall() {
         var partner = directCall.partner;
-        if (!partner || directCall.outgoing) return;
+        if (!partner || directCall.outgoing || directCall.accepted) return;
+        directCall.accepted = true;
         clearInterval(directCall.ringTimer);
         clearTimeout(directCall.timeout);
         $("incomingOverlay").classList.add("hidden");
         $("incomingOverlay").classList.remove("flash");
         showCallOverlay("接続中…", partner.name);
+        /* 「出たよ」はマイク起動を待たず即送る。送り直しは毎回新しいwidで
+           （同じwidだと相手の重複排除で再送が捨てられ、最初の1回が
+           消えただけで通話が始まらなかった） */
+        partner.send(callSignal("call-accept"));
+        var tries = 0;
+        clearInterval(directCall.acceptTimer);
+        directCall.acceptTimer = setInterval(function () {
+          tries++;
+          if (!directCall.active || directCall.call || tries > 8) {
+            clearInterval(directCall.acceptTimer);
+            return;
+          }
+          partner.send(callSignal("call-accept"));
+        }, 1500);
+        armDirectMediaWait(40000);
+        if (directCall.pendingCall) {
+          var pc0 = directCall.pendingCall;
+          directCall.pendingCall = null;
+          answerDirectCall(partner, pc0);
+        }
         acquireMic().then(function (ok) {
           if (!directCall.active) { releaseMic(); return; }
           if (!ok) {
@@ -8404,28 +8789,14 @@ setStatus("会話履歴と友達データを全部消したよ");
           }
           ensureDirectStream();
           setDirectSendEnabled(true);
-          /* 「出たよ」の返事も100経路で送り、声の接続が来るまで送り直す。
-             返事が1回消えただけで通話が始まらない事故を防ぐ */
-          var acc = callSignal("call-accept");
-          partner.send(acc);
-          var tries = 0;
-          clearInterval(directCall.acceptTimer);
-          directCall.acceptTimer = setInterval(function () {
-            tries++;
-            if (!directCall.active || directCall.call || tries > 5) {
-              clearInterval(directCall.acceptTimer);
-              return;
-            }
-            partner.send(acc);
-          }, 2000);
-          armDirectMediaWait(40000);
-          // 実際の音声は相手からの発信（kind:direct）を受けてつなぐ
+          syncDirectCallMic();
         });
       }
       function onCallAccept(msg) {
         var partner = directCall.partner;
         if (!partner || !directCall.outgoing || callMsgStale(msg)) return;
-        if (directCall.call) return;
+        if (directCall.call || directCall.placing) return;
+        directCall.placing = true;
         clearInterval(directCall.ringTimer);
         clearTimeout(directCall.timeout);
         showCallOverlay("接続中…", partner.name);
@@ -8436,6 +8807,7 @@ setStatus("会話履歴と友達データを全部消したよ");
             endDirectCall("マイクを許可すると通話できるよ", false);
             return;
           }
+          directCall.placing = false;
           placeDirectMediaCall("");
         });
       }
@@ -8494,6 +8866,15 @@ setStatus("会話履歴と友達データを全部消したよ");
       function answerDirectCall(partner, call) {
         if (!directCall.active || !directCall.partner || directCall.partner.remoteId !== partner.remoteId) {
           try { call.close(); } catch (e) {}
+          return;
+        }
+        if (!directCall.accepted) {
+          /* 「出る」を押す前に声の接続が来たら、切らずに待たせて
+             押した瞬間につなぐ */
+          if (directCall.pendingCall && directCall.pendingCall !== call) {
+            try { directCall.pendingCall.close(); } catch (e) {}
+          }
+          directCall.pendingCall = call;
           return;
         }
         if (directCall.call && directCall.call !== call) {
@@ -8732,6 +9113,8 @@ setStatus("会話履歴と友達データを全部消したよ");
         directCall.mediaRetries = 0;
         directCall._mediaWaits = 0;
         directCall.requestMsg = null;
+        directCall.accepted = false; directCall.placing = false;
+        if (directCall.pendingCall) { try { directCall.pendingCall.close(); } catch (e) {} directCall.pendingCall = null; }
         hideCallOverlays();
         if (!state.talkingGroup && !micTesting) releaseMic();
         if (msg) setStatus(msg);
